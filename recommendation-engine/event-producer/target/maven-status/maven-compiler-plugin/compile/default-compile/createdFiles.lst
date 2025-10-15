@@ -1,0 +1,4 @@
+com/slim/recommendation/producer/EventProducerApplication.class
+com/slim/recommendation/producer/KafkaProducerService.class
+com/slim/recommendation/producer/UserEventSimulator.class
+com/slim/recommendation/producer/UserEventSimulator$1.class

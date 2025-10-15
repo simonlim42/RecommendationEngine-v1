@@ -1,0 +1,3 @@
+/Users/simonlim/GitHub/hyperDrive/recommendation-engine/event-producer/src/main/java/com/slim/recommendation/producer/EventProducerApplication.java
+/Users/simonlim/GitHub/hyperDrive/recommendation-engine/event-producer/src/main/java/com/slim/recommendation/producer/UserEventSimulator.java
+/Users/simonlim/GitHub/hyperDrive/recommendation-engine/event-producer/src/main/java/com/slim/recommendation/producer/KafkaProducerService.java

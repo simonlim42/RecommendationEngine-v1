@@ -1,0 +1,6 @@
+com/slim/recommendation/common/model/UserEvent$Category.class
+com/slim/recommendation/common/model/ItemStatistics.class
+com/slim/recommendation/common/model/UserEvent$UserEventBuilder.class
+com/slim/recommendation/common/model/ItemStatistics$ItemStatisticsBuilder.class
+com/slim/recommendation/common/model/UserEvent.class
+com/slim/recommendation/common/model/UserEvent$EventType.class
