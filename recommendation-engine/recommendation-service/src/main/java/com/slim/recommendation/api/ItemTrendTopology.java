@@ -1,10 +1,7 @@
-package com.slim.recommendation.processor;
-
-import java.time.Duration;
+package com.slim.recommendation.api;
 
 import org.apache.kafka.common.serialization.Serdes;
 import org.apache.kafka.common.utils.Bytes;
-import org.apache.kafka.streams.KeyValue;
 import org.apache.kafka.streams.StreamsBuilder;
 import org.apache.kafka.streams.kstream.Consumed;
 import org.apache.kafka.streams.kstream.Grouped;
@@ -12,9 +9,7 @@ import org.apache.kafka.streams.kstream.KStream;
 import org.apache.kafka.streams.kstream.KTable;
 import org.apache.kafka.streams.kstream.Materialized;
 import org.apache.kafka.streams.kstream.Produced;
-import org.apache.kafka.streams.kstream.TimeWindows;
-import org.apache.kafka.streams.kstream.Windowed;
-import org.apache.kafka.streams.state.WindowStore;
+import org.apache.kafka.streams.state.KeyValueStore;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.kafka.support.serializer.JsonSerde;
@@ -39,9 +34,8 @@ public class ItemTrendTopology {
         JsonSerde<ItemStatistics> itemStatisticsSerde = new JsonSerde<>(ItemStatistics.class);
         KStream<String,UserEvent> userEventsStream = streamsBuilder.stream(USER_EVENT_TOPIC, Consumed.with(Serdes.String(), userEventSerde));
         userEventsStream.foreach((key,event)-> log.debug("Processing event:{}",event));    
-        KTable<Windowed<String>, ItemStatistics> windowedItemStatistics = userEventsStream
+        KTable<String, ItemStatistics> itemStatisticsTable = userEventsStream
         .groupBy((key,event)->event.getItemId(),Grouped.with(Serdes.String(), userEventSerde))
-        .windowedBy(TimeWindows.ofSizeWithNoGrace(Duration.ofMinutes(5)))
         .aggregate(
             ItemStatistics::new,
             (itemId,event,stats)->{
@@ -69,8 +63,6 @@ public class ItemTrendTopology {
                     stats.setAveragePrice(0.0);
                 }
 
-                
-
                 switch (event.getEventType()) {
                     case VIEW    -> stats.setViewCount(stats.getViewCount() + 1);
                     case CLICK   -> stats.setClickCount(stats.getClickCount() + 1);
@@ -95,26 +87,20 @@ public class ItemTrendTopology {
                 stats.calculateConversionRate();
                 return stats;
             },
-             Materialized.<String,ItemStatistics,WindowStore<Bytes,byte[]>>as("item-statistics-store")
-             .withKeySerde(Serdes.String())
-             .withValueSerde(itemStatisticsSerde)
+           Materialized.<String, ItemStatistics,KeyValueStore<Bytes, byte[]>>as("item-statistics-store")
+                .withKeySerde(Serdes.String())
+                .withValueSerde(itemStatisticsSerde)
         );
-        windowedItemStatistics
+        itemStatisticsTable
         .toStream()
-        .map((windowedKey,stats)->{
-          String itemId = windowedKey.key();  
-          stats.setWindowStartTimestamp(windowedKey.window().start());
-          stats.setWindowEndTimestamp(windowedKey.window().end());
-          return KeyValue.pair(itemId,stats);
-        })
-        .peek((key,stats)->log.info("Item Statistics: Views:{}, Purchases: {}, Popularity: {}", 
-                    stats.getItemId(), 
-                    stats.getViewCount(), 
-                    stats.getPurchaseCount(),
-                    stats.getPopularityScore()))
-        .to(ITEM_STATS_TOPIC,Produced.with(Serdes.String(),itemStatisticsSerde));
-
-        log.info("Topology successfully built");
+        .peek((key, stats) -> 
+            log.info("Item Statistics: {} - Views: {}, Purchases: {}, Popularity: {}", 
+                     stats.getItemId(), 
+                     stats.getViewCount(), 
+                     stats.getPurchaseCount(), 
+                     stats.getPopularityScore()))
+        .to(ITEM_STATS_TOPIC, Produced.with(Serdes.String(), itemStatisticsSerde));
+            log.info("Topology successfully built");
     }       
 }
     
